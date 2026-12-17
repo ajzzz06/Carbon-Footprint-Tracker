@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="card" style="max-width:520px; margin:0 auto;">
+    <h2>Log Daily Activity</h2>
+    <form method="POST">
+      <label for="activity">Activity</label>
+      <select name="activity" id="activity" required>
+        {% for category, items in emission_factors.items() %}
+          <optgroup label="{{ category }}">
+            {% for item in items %}
+              <option value="{{ item.activity }}" data-unit="{{ item.unit }}">
+                {{ item.activity }} ({{ item.factor }} kg CO₂/{{ item.unit }})
+              </option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+
+      <label for="amount">Amount (<span id="unit-label">km</span>)</label>
+      <input type="number" step="0.01" min="0.01" name="amount" id="amount" placeholder="e.g. 5" required />
+
+      <button type="submit" class="btn" style="margin-top:1.25rem; width:100%;">Save Activity</button>
+    </form>
+  </div>
+
+  <script>
+    const select = document.getElementById("activity");
+    const unitLabel = document.getElementById("unit-label");
+    function updateUnit() {
+      const selected = select.options[select.selectedIndex];
+      unitLabel.textContent = selected.dataset.unit;
+    }
+    select.addEventListener("change", updateUnit);
+    updateUnit();
+  </script>
+{% endblock %}

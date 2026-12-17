@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 style="margin-bottom:1rem;">Achievements & Badges</h2>
+  <div class="grid">
+    {% for badge in badges %}
+      <div class="card badge-card {{ 'locked' if not badge.earned }}">
+        <div class="badge-icon">{{ badge.icon }}</div>
+        <h3>{{ badge.name }}</h3>
+        <p class="stat-label" style="margin-top:0.3rem;">{{ badge.description }}</p>
+        {% if badge.earned %}
+          <div class="green" style="margin-top:0.5rem; font-size:0.85rem;">Unlocked on {{ badge.earned_date }}</div>
+        {% else %}
+          <div class="stat-label" style="margin-top:0.5rem;">Locked</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

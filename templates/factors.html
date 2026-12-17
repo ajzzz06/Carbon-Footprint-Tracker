@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="card">
+    <h2>Emission Factors Reference</h2>
+    <p class="stat-label" style="margin-top:0.25rem;">
+      Approximate values used to calculate your daily kg of CO₂. Verify against official sources (such as the Central Electricity Authority grid factor) before final submission.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Category</th><th>Activity</th><th>Approx. Emission Factor</th></tr>
+      </thead>
+      <tbody>
+        {% for category, items in emission_factors.items() %}
+          {% for item in items %}
+            <tr>
+              <td>{{ category }}</td>
+              <td>{{ item.activity }}</td>
+              <td>{{ item.factor }} kg CO₂ per {{ item.unit }}</td>
+            </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
