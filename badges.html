@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+  {% set total_badges = badges | length %}
+  {% set earned_count = badges | selectattr('earned', 'equalto', 1) | list | length %}
+  {% set completion_pct = ((earned_count / total_badges) * 100) | round | int if total_badges > 0 else 0 %}
+
+  <!-- Hero Banner -->
+  <div class="card badges-hero">
+    <div>
+      <div class="level-pill">🏆 Trophy Cabinet</div>
+      <h2>Achievements & Badges</h2>
+      <p style="margin-top:0.25rem; opacity:0.95;">
+        Every unlocked badge awards <strong>+50 XP</strong> toward your next level!
+      </p>
+    </div>
+    <div class="badges-progress-wrap">
+      <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:700;">
+        <span>{{ earned_count }} of {{ total_badges }} Unlocked</span>
+        <span>{{ completion_pct }}%</span>
+      </div>
+      <div class="progress-track light">
+        <div class="progress-fill fill-gold" data-width="{{ completion_pct }}"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Badges Grid -->
+  <div class="grid badges-grid">
+    {% for badge in badges %}
+      <div class="card badge-tile {{ 'unlocked' if badge.earned else 'is-locked' }}">
+        <div class="badge-top-row">
+          <span class="xp-chip {{ 'xp-earned' if badge.earned else 'xp-locked' }}">+50 XP</span>
+          {% if badge.earned %}
+            <span class="status-pill status-unlocked">✓ Unlocked</span>
+          {% else %}
+            <span class="status-pill status-locked">🔒 Locked</span>
+          {% endif %}
+        </div>
+
+        <div class="badge-icon-ring">{{ badge.icon }}</div>
+        <h3 class="badge-title">{{ badge.name }}</h3>
+        <p class="badge-desc">{{ badge.description }}</p>
+
+        {% if badge.earned %}
+          <div class="badge-date">Earned on {{ badge.earned_date }}</div>
+        {% else %}
+          <div class="badge-date muted-date">Keep going to unlock!</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <script>
+    document.querySelectorAll(".progress-fill[data-width]").forEach(el => {
+      el.style.width = el.dataset.width + "%";
+    });
+  </script>
+{% endblock %}

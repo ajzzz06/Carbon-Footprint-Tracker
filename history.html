@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+  <!-- Hero Banner -->
+  <div class="card history-hero">
+    <div>
+      <div class="level-pill">📈 Emission Trends</div>
+      <h2>History & Weekly Comparison</h2>
+      <p style="margin-top:0.25rem; opacity:0.95;">
+        Track your last 7 days of CO₂ and see how this week stacks up against last week.
+      </p>
+    </div>
+  </div>
+
+  <!-- Weekly Comparison Cards -->
+  <div class="grid">
+    <div class="card history-stat-card border-emerald">
+      <div class="stat-label">This Week (Last 7 Days)</div>
+      <div class="stat-value">{{ this_week_total }} <span class="factor-unit">kg CO₂</span></div>
+      {% if week_pct_change is not none %}
+        <span class="trend-pill {{ 'trend-good' if week_pct_change <= 0 else 'trend-bad' }}">
+          {{ '↓' if week_pct_change <= 0 else '↑' }} {{ week_pct_change | abs }}% vs last week
+        </span>
+      {% else %}
+        <div class="stat-label" style="margin-top:0.5rem;">Log next week to unlock comparison</div>
+      {% endif %}
+    </div>
+
+    <div class="card history-stat-card border-sky">
+      <div class="stat-label">Last Week (Previous 7 Days)</div>
+      <div class="stat-value">{{ last_week_total }} <span class="factor-unit">kg CO₂</span></div>
+      <div class="stat-label" style="margin-top:0.5rem;">Baseline for your weekly goal</div>
+    </div>
+  </div>
+
+  <!-- 7-Day Gradient Bar Chart -->
+  <div class="card chart-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+      <h3>Last 7 Days CO₂ Emissions (kg)</h3>
+      <span class="stat-label">Daily totals</span>
+    </div>
+    <canvas
+      id="historyChart"
+      data-labels='{{ labels | tojson }}'
+      data-values='{{ values | tojson }}'
+    ></canvas>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const canvas = document.getElementById("historyChart");
+    const ctx = canvas.getContext("2d");
+    const labels = JSON.parse(canvas.dataset.labels);
+    const values = JSON.parse(canvas.dataset.values);
+
+    const barGradient = ctx.createLinearGradient(0, 0, 0, 320);
+    barGradient.addColorStop(0, "#10b981");
+    barGradient.addColorStop(0.55, "#0d9488");
+    barGradient.addColorStop(1, "#0ea5e9");
+
+    new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: labels,
+        datasets: [{
+          label: "kg CO₂",
+          data: values,
+          backgroundColor: barGradient,
+          hoverBackgroundColor: "#059669",
+          borderRadius: 10,
+          borderSkipped: false
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: "rgba(148, 163, 184, 0.2)" }
+          },
+          x: {
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  </script>
+{% endblock %}

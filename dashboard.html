@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+  <!-- XP & Level Banner -->
+  <div class="card player-banner">
+    <div>
+      <div class="level-pill">Level {{ player.level }} • {{ player.title }}</div>
+      <div style="font-size: 1.5rem; font-weight: 700;">{{ player.xp }} XP</div>
+      <div style="font-size: 0.85rem; opacity: 0.9;">{{ player.earned_badges }}/6 Badges Unlocked</div>
+    </div>
+    <div class="xp-wrap">
+      <div style="display:flex; justify-content:space-between; font-size:0.85rem;">
+        <span>Progress to Level {{ player.level + 1 }}</span>
+        <span>{{ player.xp }} / {{ player.next_threshold }} XP</span>
+      </div>
+      <div class="progress-track light">
+        <div class="progress-fill fill-gold" data-width="{{ player.progress_pct }}"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Grid -->
+  <div class="grid">
+    <div class="card">
+      <div class="stat-label">Today's CO₂</div>
+      <div class="stat-value">{{ today_total }} kg</div>
+      {% if pct_change is not none %}
+        <div class="{{ 'green' if pct_change <= 0 else 'red' }}">
+          {{ pct_change }}% vs yesterday ({{ yesterday_total }} kg)
+        </div>
+      {% else %}
+        <div class="stat-label">No data for yesterday yet</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="stat-label">Current Streak</div>
+      <div class="stat-value">🔥 {{ streak.current_streak }} day{{ 's' if streak.current_streak != 1 else '' }}</div>
+      <div class="stat-label">Best streak: {{ streak.best_streak }} days</div>
+    </div>
+
+    <div class="card" style="display:flex; flex-direction:column; justify-content:center; align-items:flex-start;">
+      <div class="stat-label" style="margin-bottom:0.5rem;">Quick Action</div>
+      <a href="{{ url_for('log_activity') }}" class="btn">+ Log Activity (+20 XP)</a>
+    </div>
+  </div>
+
+  <!-- Daily Carbon Budget -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3>Daily Carbon Budget</h3>
+      <span class="stat-label"><strong>{{ today_total }}</strong> / {{ budget_limit }} kg CO₂</span>
+    </div>
+    {% set bar_color = 'fill-green' if budget_pct < 70 else ('fill-yellow' if budget_pct < 100 else 'fill-red') %}
+    <div class="progress-track">
+      <div class="progress-fill {{ bar_color }}" data-width="{{ budget_pct }}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Personalised Eco Tip</h3>
+    <p style="margin-top:0.5rem;">{{ eco_tip }}</p>
+  </div>
+
+  <div class="card">
+    <h3>Today's Logged Activities</h3>
+    {% if today_entries %}
+      <table>
+        <thead>
+          <tr><th>Category</th><th>Activity</th><th>Amount</th><th>CO₂</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for entry in today_entries %}
+            <tr>
+              <td>{{ entry.category }}</td>
+              <td>{{ entry.activity }}</td>
+              <td>{{ entry.amount }} {{ entry.unit }}</td>
+              <td>{{ entry.co2 }} kg</td>
+              <td>
+                <form method="POST" action="{{ url_for('delete_activity', entry_id=entry.id) }}" style="margin:0;">
+                  <button type="submit" class="btn-delete">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p style="margin-top:0.5rem; color:#616e7c;">No activities logged today yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Confetti when an activity is logged -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages and messages[0][0] == 'celebrate' %}
+      <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+      <script>
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      </script>
+    {% endif %}
+  {% endwith %}
+
+  <script>
+  document.querySelectorAll(".progress-fill[data-width]").forEach(el => {
+    el.style.width = el.dataset.width + "%";
+  });
+</script>
+
+{% endblock %}

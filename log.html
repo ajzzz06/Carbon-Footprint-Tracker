@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="card log-hero">
+    <h2>⚡ Log Daily Activity</h2>
+    <p style="margin-top:0.35rem; opacity:0.95;">
+      Pick a category, tap an activity, and earn XP in under 30 seconds! Zero-carbon trips earn a <strong>+15 XP bonus</strong>.
+    </p>
+  </div>
+
+  <div class="card log-form-card">
+    <form method="POST" id="logForm">
+      <!-- Hidden inputs submitted to Flask -->
+      <input type="hidden" name="activity" id="activityInput" required />
+
+      <!-- Step 1: Category Tabs -->
+      <div class="step-label">1. Choose a Category</div>
+      <div class="category-tabs">
+        <button type="button" class="cat-tab active" data-cat="Travel">🚗 Travel</button>
+        <button type="button" class="cat-tab" data-cat="Electricity">⚡ Electricity</button>
+        <button type="button" class="cat-tab" data-cat="Food">🍽️ Food</button>
+      </div>
+
+      <!-- Step 2: Activity Cards -->
+      <div class="step-label" style="margin-top:1.5rem;">2. Select an Activity</div>
+      {% for category, items in emission_factors.items() %}
+        <div class="activity-grid {{ 'hidden' if category != 'Travel' }}" data-cat-grid="{{ category }}">
+          {% for item in items %}
+            <button
+              type="button"
+              class="activity-tile"
+              data-activity="{{ item.activity }}"
+              data-factor="{{ item.factor }}"
+              data-unit="{{ item.unit }}"
+            >
+              <span class="tile-name">{{ item.activity }}</span>
+              <span class="tile-factor">
+                {% if item.factor == 0 %}
+                  🌱 0 kg / {{ item.unit }}
+                {% else %}
+                  {{ item.factor }} kg / {{ item.unit }}
+                {% endif %}
+              </span>
+            </button>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      <!-- Step 3: Amount + Quick Buttons -->
+      <div class="step-label" style="margin-top:1.5rem;">
+        3. Enter Amount (<span id="unit-label">km</span>)
+      </div>
+      <input
+        type="number"
+        step="0.01"
+        min="0.01"
+        name="amount"
+        id="amount"
+        placeholder="e.g. 5"
+        value="1"
+        required
+      />
+      <div class="quick-amounts">
+        <button type="button" class="quick-btn" data-val="1">1</button>
+        <button type="button" class="quick-btn" data-val="2">2</button>
+        <button type="button" class="quick-btn" data-val="5">5</button>
+        <button type="button" class="quick-btn" data-val="10">10</button>
+      </div>
+
+      <!-- Live Preview -->
+      <div class="preview-box" id="previewBox">
+        <span>Est. <strong id="co2-preview">0.00</strong> kg CO₂</span>
+        <span id="xp-preview">+20 XP</span>
+      </div>
+
+      <button type="submit" class="btn log-submit-btn">Save Activity & Earn XP 🚀</button>
+    </form>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll(".cat-tab");
+    const grids = document.querySelectorAll(".activity-grid");
+    const tiles = document.querySelectorAll(".activity-tile");
+    const activityInput = document.getElementById("activityInput");
+    const amountInput = document.getElementById("amount");
+    const unitLabel = document.getElementById("unit-label");
+    const co2Preview = document.getElementById("co2-preview");
+    const xpPreview = document.getElementById("xp-preview");
+    const previewBox = document.getElementById("previewBox");
+
+    let currentFactor = 0;
+
+    function selectTile(tile) {
+      tiles.forEach(t => t.classList.remove("selected"));
+      tile.classList.add("selected");
+      activityInput.value = tile.dataset.activity;
+      currentFactor = parseFloat(tile.dataset.factor) || 0;
+      unitLabel.textContent = tile.dataset.unit;
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const amount = parseFloat(amountInput.value) || 0;
+      co2Preview.textContent = (currentFactor * amount).toFixed(2);
+      if (currentFactor === 0) {
+        xpPreview.textContent = "🌱 +35 XP (Zero-Carbon Bonus!)";
+        previewBox.classList.add("zero-bonus");
+      } else {
+        xpPreview.textContent = "+20 XP";
+        previewBox.classList.remove("zero-bonus");
+      }
+    }
+
+    // Category tab switching
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const cat = tab.dataset.cat;
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+
+        grids.forEach(g => {
+          if (g.dataset.catGrid === cat) {
+            g.classList.remove("hidden");
+            const firstTile = g.querySelector(".activity-tile");
+            if (firstTile) selectTile(firstTile);
+          } else {
+            g.classList.add("hidden");
+          }
+        });
+      });
+    });
+
+    // Activity tile click
+    tiles.forEach(tile => {
+      tile.addEventListener("click", () => selectTile(tile));
+    });
+
+    // Quick amount buttons
+    document.querySelectorAll(".quick-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        amountInput.value = btn.dataset.val;
+        updatePreview();
+      });
+    });
+
+    amountInput.addEventListener("input", updatePreview);
+
+    // Select first Travel activity by default
+    const initialTile = document.querySelector('.activity-grid[data-cat-grid="Travel"] .activity-tile');
+    if (initialTile) selectTile(initialTile);
+  </script>
+{% endblock %}
